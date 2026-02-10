@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Frecuencias de Audio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        .control-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        input[type="range"] {
+            accent-color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="max-w-4xl w-full space-y-6">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold tracking-tight text-blue-400">Audio Lab Freq</h1>
+            <p class="text-slate-400 mt-2">Generador de tonos y control estéreo profesional</p>
+        </header>
+
+        <!-- Master Controls -->
+        <div class="control-card p-6 rounded-2xl flex flex-wrap items-center justify-between gap-4">
+            <div class="flex gap-4">
+                <button id="startStopBtn" class="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-full font-bold transition-all transform active:scale-95 shadow-lg shadow-blue-900/20">
+                    INICIAR AUDIO
+                </button>
+                <div class="flex flex-col justify-center">
+                    <span id="status" class="text-red-400 text-sm font-mono flex items-center">
+                        <span class="w-2 h-2 bg-red-400 rounded-full mr-2 animate-pulse"></span>
+                        DETENIDO
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4 bg-slate-800/50 p-2 rounded-xl border border-slate-700">
+                <span class="text-sm font-medium px-2">MODO:</span>
+                <button id="modeMono" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold transition-colors">MONO / PAN</button>
+                <button id="modeStereo" class="px-4 py-2 rounded-lg bg-slate-700 text-slate-300 text-xs font-bold transition-colors">ESTÉREO SPLIT</button>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+            <!-- Oscillator 1 / Left Channel -->
+            <div id="cardOsc1" class="control-card p-6 rounded-2xl border-t-4 border-t-blue-500">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="osc1Title" class="text-xl font-bold">Oscilador 1 (Mono/Izquierda)</h2>
+                    <span class="bg-blue-900/50 text-blue-300 text-xs px-2 py-1 rounded">CH 1</span>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- Freq Control -->
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm text-slate-400">Frecuencia (Hz)</label>
+                            <input type="number" id="freqNum1" value="440" step="1" min="20" max="20000" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 w-24 text-sm text-blue-400 font-mono">
+                        </div>
+                        <input type="range" id="freqRange1" min="20" max="15000" value="440" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                        <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                            <span>20Hz</span>
+                            <span>15000Hz</span>
+                        </div>
+                    </div>
+
+                    <!-- Waveform -->
+                    <div>
+                        <label class="text-sm text-slate-400 block mb-2">Forma de onda</label>
+                        <select id="wave1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                            <option value="sine">Senoidal (Suave)</option>
+                            <option value="square">Cuadrada (Hueca)</option>
+                            <option value="sawtooth">Diente de Sierra (Aguda)</option>
+                            <option value="triangle">Triangular (Flauta)</option>
+                        </select>
+                    </div>
+
+                    <!-- Volume -->
+                    <div>
+                        <label class="text-sm text-slate-400 block mb-2">Volumen</label>
+                        <input type="range" id="vol1" min="0" max="1" step="0.01" value="0.5" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Oscillator 2 / Right Channel -->
+            <div id="cardOsc2" class="control-card p-6 rounded-2xl border-t-4 border-t-purple-500 opacity-50 transition-opacity duration-300 relative">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="osc2Title" class="text-xl font-bold">Oscilador 2 (Derecha)</h2>
+                    <span class="bg-purple-900/50 text-purple-300 text-xs px-2 py-1 rounded">CH 2</span>
+                </div>
+
+                <div id="osc2Overlay" class="absolute inset-0 bg-slate-900/60 z-10 rounded-2xl flex items-center justify-center text-center p-4">
+                    <p class="text-sm font-medium text-slate-300">Activa el modo "ESTÉREO SPLIT" para usar este canal independientemente.</p>
+                </div>
+
+                <div class="space-y-6">
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm text-slate-400">Frecuencia (Hz)</label>
+                            <input type="number" id="freqNum2" value="442" step="1" min="20" max="20000" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 w-24 text-sm text-purple-400 font-mono">
+                        </div>
+                        <input type="range" id="freqRange2" min="20" max="15000" value="442" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                        <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                            <span>20Hz</span>
+                            <span>15000Hz</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-sm text-slate-400 block mb-2">Forma de onda</label>
+                        <select id="wave2" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                            <option value="sine">Senoidal</option>
+                            <option value="square">Cuadrada</option>
+                            <option value="sawtooth">Diente de Sierra</option>
+                            <option value="triangle">Triangular</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-sm text-slate-400 block mb-2">Volumen</label>
+                        <input type="range" id="vol2" min="0" max="1" step="0.01" value="0.5" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panning Control (Only in Mono mode) -->
+        <div id="panControl" class="control-card p-6 rounded-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold">Paneo Estéreo</h2>
+                <span id="panValue" class="text-blue-400 font-mono">Centro</span>
+            </div>
+            <input type="range" id="panRange" min="-1" max="1" step="0.1" value="0" class="w-full h-3 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+            <div class="flex justify-between text-xs text-slate-500 mt-2 font-bold">
+                <span>IZQUIERDA</span>
+                <span>DERECHA</span>
+            </div>
+        </div>
+
+        <footer class="text-center text-slate-500 text-xs py-8">
+            <p>Precaución: Usa niveles de volumen moderados al usar auriculares.</p>
+        </footer>
+    </div>
+
+    <script>
+        let audioCtx;
+        let osc1, osc2;
+        let gain1, gain2;
+        let panner;
+        let merger;
+        let isPlaying = false;
+        let mode = 'mono'; // 'mono' or 'stereo'
+
+        const startStopBtn = document.getElementById('startStopBtn');
+        const statusEl = document.getElementById('status');
+        const modeMonoBtn = document.getElementById('modeMono');
+        const modeStereoBtn = document.getElementById('modeStereo');
+        const osc2Overlay = document.getElementById('osc2Overlay');
+        const cardOsc2 = document.getElementById('cardOsc2');
+        const panControl = document.getElementById('panControl');
+
+        // Audio initialization
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Nodes
+                gain1 = audioCtx.createGain();
+                gain2 = audioCtx.createGain();
+                panner = audioCtx.createStereoPanner();
+                merger = audioCtx.createChannelMerger(2);
+
+                gain1.gain.value = document.getElementById('vol1').value;
+                gain2.gain.value = document.getElementById('vol2').value;
+                panner.pan.value = document.getElementById('panRange').value;
+            }
+        }
+
+        function createOscillators() {
+            osc1 = audioCtx.createOscillator();
+            osc2 = audioCtx.createOscillator();
+
+            osc1.type = document.getElementById('wave1').value;
+            osc1.frequency.setValueAtTime(document.getElementById('freqNum1').value, audioCtx.currentTime);
+            
+            osc2.type = document.getElementById('wave2').value;
+            osc2.frequency.setValueAtTime(document.getElementById('freqNum2').value, audioCtx.currentTime);
+
+            setupRouting();
+            
+            osc1.start();
+            osc2.start();
+        }
+
+        function setupRouting() {
+            if (!audioCtx) return;
+
+            // Disconnect everything first
+            if(osc1) osc1.disconnect();
+            if(osc2) osc2.disconnect();
+            gain1.disconnect();
+            gain2.disconnect();
+            panner.disconnect();
+            merger.disconnect();
+
+            if (mode === 'mono') {
+                // OSC 1 -> GAIN 1 -> PANNER -> DESTINATION
+                osc1.connect(gain1);
+                gain1.connect(panner);
+                panner.connect(audioCtx.destination);
+            } else {
+                // OSC 1 -> GAIN 1 -> MERGER (Left)
+                // OSC 2 -> GAIN 2 -> MERGER (Right)
+                osc1.connect(gain1);
+                osc2.connect(gain2);
+                
+                gain1.connect(merger, 0, 0); // Gain 1 to Left channel
+                gain2.connect(merger, 0, 1); // Gain 2 to Right channel
+                
+                merger.connect(audioCtx.destination);
+            }
+        }
+
+        function stopAudio() {
+            if (osc1) {
+                osc1.stop();
+                osc1.disconnect();
+            }
+            if (osc2) {
+                osc2.stop();
+                osc2.disconnect();
+            }
+            isPlaying = false;
+            startStopBtn.innerText = 'INICIAR AUDIO';
+            startStopBtn.classList.replace('bg-red-600', 'bg-blue-600');
+            statusEl.innerHTML = '<span class="w-2 h-2 bg-red-400 rounded-full mr-2 animate-pulse"></span> DETENIDO';
+            statusEl.classList.replace('text-green-400', 'text-red-400');
+        }
+
+        function startAudio() {
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            createOscillators();
+            isPlaying = true;
+            startStopBtn.innerText = 'DETENER AUDIO';
+            startStopBtn.classList.replace('bg-blue-600', 'bg-red-600');
+            statusEl.innerHTML = '<span class="w-2 h-2 bg-green-400 rounded-full mr-2 animate-ping"></span> GENERANDO...';
+            statusEl.classList.replace('text-red-400', 'text-green-400');
+        }
+
+        // UI Event Listeners
+        startStopBtn.addEventListener('click', () => {
+            if (isPlaying) stopAudio();
+            else startAudio();
+        });
+
+        modeMonoBtn.addEventListener('click', () => {
+            mode = 'mono';
+            modeMonoBtn.classList.replace('bg-slate-700', 'bg-blue-600');
+            modeMonoBtn.classList.add('text-white');
+            modeStereoBtn.classList.replace('bg-blue-600', 'bg-slate-700');
+            modeStereoBtn.classList.remove('text-white');
+            
+            osc2Overlay.style.display = 'flex';
+            cardOsc2.classList.add('opacity-50');
+            panControl.classList.remove('hidden');
+            
+            if (isPlaying) setupRouting();
+        });
+
+        modeStereoBtn.addEventListener('click', () => {
+            mode = 'stereo';
+            modeStereoBtn.classList.replace('bg-slate-700', 'bg-blue-600');
+            modeStereoBtn.classList.add('text-white');
+            modeMonoBtn.classList.replace('bg-blue-600', 'bg-slate-700');
+            modeMonoBtn.classList.remove('text-white');
+            
+            osc2Overlay.style.display = 'none';
+            cardOsc2.classList.remove('opacity-50');
+            panControl.classList.add('hidden');
+            
+            if (isPlaying) setupRouting();
+        });
+
+        // Osc 1 Controls
+        const freqRange1 = document.getElementById('freqRange1');
+        const freqNum1 = document.getElementById('freqNum1');
+        const wave1 = document.getElementById('wave1');
+        const vol1 = document.getElementById('vol1');
+
+        function updateOsc1() {
+            if (osc1 && audioCtx) {
+                osc1.frequency.setTargetAtTime(freqNum1.value, audioCtx.currentTime, 0.05);
+                osc1.type = wave1.value;
+                gain1.gain.setTargetAtTime(vol1.value, audioCtx.currentTime, 0.05);
+            }
+        }
+
+        freqRange1.addEventListener('input', (e) => {
+            freqNum1.value = e.target.value;
+            updateOsc1();
+        });
+        freqNum1.addEventListener('input', (e) => {
+            freqRange1.value = e.target.value;
+            updateOsc1();
+        });
+        wave1.addEventListener('change', updateOsc1);
+        vol1.addEventListener('input', updateOsc1);
+
+        // Osc 2 Controls
+        const freqRange2 = document.getElementById('freqRange2');
+        const freqNum2 = document.getElementById('freqNum2');
+        const wave2 = document.getElementById('wave2');
+        const vol2 = document.getElementById('vol2');
+
+        function updateOsc2() {
+            if (osc2 && audioCtx) {
+                osc2.frequency.setTargetAtTime(freqNum2.value, audioCtx.currentTime, 0.05);
+                osc2.type = wave2.value;
+                gain2.gain.setTargetAtTime(vol2.value, audioCtx.currentTime, 0.05);
+            }
+        }
+
+        freqRange2.addEventListener('input', (e) => {
+            freqNum2.value = e.target.value;
+            updateOsc2();
+        });
+        freqNum2.addEventListener('input', (e) => {
+            freqRange2.value = e.target.value;
+            updateOsc2();
+        });
+        wave2.addEventListener('change', updateOsc2);
+        vol2.addEventListener('input', updateOsc2);
+
+        // Pan Control
+        const panRange = document.getElementById('panRange');
+        const panValueText = document.getElementById('panValue');
+
+        panRange.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (panner && audioCtx) {
+                panner.pan.setTargetAtTime(val, audioCtx.currentTime, 0.05);
+            }
+            
+            if (val === 0) panValueText.innerText = "Centro";
+            else if (val < 0) panValueText.innerText = `Izquierda ${Math.abs(Math.round(val * 100))}%`;
+            else panValueText.innerText = `Derecha ${Math.round(val * 100)}%`;
+        });
+
+    </script>
+</body>
+</html>
